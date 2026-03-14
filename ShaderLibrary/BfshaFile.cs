@@ -1,14 +1,13 @@
 ﻿using BfshaLibrary.WiiU;
-using Microsoft.VisualBasic.FileIO;
 using ShaderLibrary.Common;
 using ShaderLibrary.Helpers;
 using ShaderLibrary.IO;
 using ShaderLibrary.Switch;
 using ShaderLibrary.WiiU;
-using Silk.NET.OpenGL;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
 using System.Text;
@@ -310,65 +309,6 @@ namespace ShaderLibrary
                     indices.Add(i);
             }
             return indices;
-        }
-
-        public void CreateAddNewShaderProgram(BnshFile.ShaderVariation variation,
-            Dictionary<string, string> options, 
-            GLSLCompile glslShaderVert, GLSLCompile glslShaderFrag)
-        {
-            // Add variation
-            if (!this.BnshFile.Variations.Contains(variation))
-                this.BnshFile.Variations.Add(variation);
-
-            var program = new BfshaShaderProgram();
-            program.VariationIndex = this.BnshFile.Variations.IndexOf(variation);
-
-            // Set locations
-            for (int i = 0; i < this.Samplers.Count; i++)
-                program.SamplerIndices.Add(new ShaderIndexHeader()
-                {
-                    VertexLocation = glslShaderVert.GetSamplerLocation(this.Samplers.GetKey(i)),
-                    FragmentLocation = glslShaderFrag.GetSamplerLocation(this.Samplers.GetKey(i)),
-                });
-
-            for (int i = 0; i < this.UniformBlocks.Count; i++)
-                program.UniformBlockIndices.Add(new ShaderIndexHeader()
-                {
-                    VertexLocation = glslShaderVert.GetUniformBlockLocation(this.UniformBlocks.GetKey(i)),
-                    FragmentLocation = glslShaderFrag.GetUniformBlockLocation(this.UniformBlocks.GetKey(i)),
-                });
-
-            for (int i = 0; i < this.StorageBuffers.Count; i++)
-                program.StorageBufferIndices.Add(new ShaderIndexHeader()
-                {
-                    VertexLocation = glslShaderVert.GetStorageBufferLocation(this.StorageBuffers.GetKey(i)),
-                    FragmentLocation = glslShaderFrag.GetStorageBufferLocation(this.StorageBuffers.GetKey(i)),
-                });
-
-            for (int i = 0; i < this.Attributes.Count; i++)
-                program.SetAttribute(i, glslShaderVert.HasAttribute(this.Attributes.GetKey(i)));
-
-            for (int i = 0; i < this.UniformBlocks.Count; i++)
-                Console.WriteLine($"{this.UniformBlocks.GetKey(i)} {program.UniformBlockIndices[i].VertexLocation}");
-            for (int i = 0; i < this.UniformBlocks.Count; i++)
-                Console.WriteLine($"{this.UniformBlocks.GetKey(i)} {program.UniformBlockIndices[i].FragmentLocation}");
-
-            for (int i = 0; i < this.Samplers.Count; i++)
-                Console.WriteLine($"{this.Samplers.GetKey(i)} {program.SamplerIndices[i].FragmentLocation}");
-
-            for (int i = 0; i < this.Attributes.Count; i++)
-                Console.WriteLine($"{this.Attributes.GetKey(i)} {program.IsAttributeUsed(i)}");
-
-            //expand key table
-            int[] program_keys = new int[this.StaticKeyLength + this.DynamicKeyLength];
-            KeyTable = KeyTable.Concat(program_keys).ToArray();
-
-            // Add program
-            var programIndex = this.Programs.Count;
-            this.Programs.Add(program);
-
-            //Set option combinations required to use the program
-            SetProgramOptions(programIndex, options);
         }
 
         public void CreateAddNewShaderProgramWiiU(BfshaShaderProgram program, Dictionary<string, string> options)

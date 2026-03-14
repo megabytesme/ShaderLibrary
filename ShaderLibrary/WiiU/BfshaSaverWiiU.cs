@@ -1,8 +1,8 @@
 ﻿using BfshaLibrary.WiiU;
-using Microsoft.VisualBasic.FileIO;
 using ShaderLibrary.IO;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
 using System.Text;

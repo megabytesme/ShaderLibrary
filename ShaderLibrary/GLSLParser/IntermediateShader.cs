@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -34,102 +35,12 @@ namespace ShaderLibrary
 
         public IntermediateShader() { }
 
-        public static IntermediateShader CreateFromFolder(string folder)
-        {
-            // Build the shader from source code
-            IntermediateShader shader = new IntermediateShader();
-            shader.Name = new DirectoryInfo(folder).Name;
-
-            void LoadShaderModel(string modelFolder)
-            {
-                string modelName = new DirectoryInfo(modelFolder).Name;
-
-                string vertexShaders = "";
-                string pixelShaders = "";
-                // Get main source (vertex/fragment) and compile
-                // The user should only have one .vert and one .frag
-                // Then .glsl for any other external shaders
-                // Use glsl loader so we can gather includes and other external shaders
-                foreach (var file in Directory.GetFiles(modelFolder))
-                {
-                    if (file.EndsWith(".vert"))
-                        vertexShaders = GLSLShaderLoader.LoadShader(file);
-                    else if (file.EndsWith(".frag"))
-                        pixelShaders = GLSLShaderLoader.LoadShader(file);
-                }
-
-                if (!string.IsNullOrEmpty(vertexShaders))
-                    shader.AddShader(new GLSLParser(vertexShaders), true, modelName);
-                if (!string.IsNullOrEmpty(pixelShaders))
-                    shader.AddShader(new GLSLParser(pixelShaders), false, modelName);
-            }
-
-            // The user can either do multiple folders for shader models or do one for singular model
-            var dirs = Directory.GetDirectories(folder);
-            if (dirs.Length > 0)
-            {
-                foreach (var sub in dirs)
-                    LoadShaderModel(sub);
-            }
-            else
-                LoadShaderModel(folder);
-
-            foreach (var shaderModel in shader.ShaderModels)
-                shaderModel.BuildLookupData();
-
-            return shader;
-        }
-
         public static IntermediateShader LoadFromXml(string path)
         {
             using var reader = new StreamReader(path, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
 
             var serializer = new XmlSerializer(typeof(IntermediateShader));
             return (IntermediateShader)serializer.Deserialize(reader);
-        }
-
-        public void AddShader(GLSLParser glsl, bool isVertex, string modelName = "Shader")
-        {
-            if (isVertex)
-                VertexShaderSource = Encoding.UTF8.GetBytes(glsl.Source);
-            else
-                FragmentShaderSource = Encoding.UTF8.GetBytes(glsl.Source);
-
-            _currentModel = ShaderModels.FirstOrDefault(X => X.Name == modelName);
-
-            if (_currentModel == null)
-            {
-                _currentModel = new ShaderModelInfo();
-                _currentModel.Name = modelName;
-                ShaderModels.Add(_currentModel);
-            }
-
-            foreach (var op in glsl.StaticOptions)
-                if (!_currentModel.StaticOptions.Any(x => x.ID == op.Key))
-                    _currentModel.StaticOptions.Add(op.Value);
-
-            foreach (var op in glsl.DynamicOptions)
-                if (!_currentModel.DynamicOptions.Any(x => x.ID == op.Key))
-                    _currentModel.DynamicOptions.Add(op.Value);
-
-            foreach (var block in glsl.UniformBlocks)
-                if (!_currentModel.UniformBlocks.Any(x => x.ID == block.Key))
-                    _currentModel.UniformBlocks.Add(block.Value);
-
-            foreach (var sampler in glsl.Samplers)
-                if (!_currentModel.Samplers.Any(x => x.ID == sampler.Key))
-                    _currentModel.Samplers.Add(sampler.Value);
-
-            foreach (var sampler in glsl.RenderInfos)
-                if (!_currentModel.RenderInfos.Any(x => x.Name == sampler.Key))
-                    _currentModel.RenderInfos.Add(sampler.Value);
-
-            if (isVertex)
-            {
-                foreach (var attr in glsl.InputAttributes)
-                    if (!_currentModel.Attributes.Any(x => x.ID == attr.Key))
-                        _currentModel.Attributes.Add(attr.Value);
-            }
         }
 
         public void Save(string filePath)

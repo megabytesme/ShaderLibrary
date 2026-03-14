@@ -31,7 +31,7 @@ namespace ShaderLibrary.Helpers
             foreach (var option in options)
             {
                 // Calculate the number of bits needed for each macro
-                int bitsPerChoice = (int)Math.Max(Math.Ceiling(Math.Log2(option.Choices.Count)), 1);
+                int bitsPerChoice = (int)Math.Max(Math.Ceiling(Math.Log(option.Choices.Count) / Math.Log(2)), 1);
                 //shift to store the choices within the bit pos
                 bitPos -= bitsPerChoice;
 

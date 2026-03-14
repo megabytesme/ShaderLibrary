@@ -1,5 +1,4 @@
-﻿using Microsoft.VisualBasic.FileIO;
-using ShaderLibrary.IO;
+﻿using ShaderLibrary.IO;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
